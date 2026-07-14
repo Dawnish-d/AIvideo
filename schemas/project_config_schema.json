@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["project_id", "mode", "genre", "basic_idea", "main_character", "style", "target_reader", "adaptation_priority", "chapter_count", "forbidden_elements"],
+  "properties": {
+    "project_id": {"type": "string"},
+    "mode": {"type": "string"},
+    "genre": {"type": "string"},
+    "basic_idea": {"type": "string"},
+    "main_character": {"type": "string"},
+    "style": {"type": "string"},
+    "target_reader": {"type": "string"},
+    "adaptation_priority": {"type": "boolean"},
+    "chapter_count": {"type": "integer", "minimum": 1},
+    "forbidden_elements": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": true
+}
+

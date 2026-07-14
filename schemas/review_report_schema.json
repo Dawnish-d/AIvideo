@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["chapter_id", "version", "overall_score", "scores", "problems", "revision_instruction"],
+  "properties": {
+    "chapter_id": {"type": "string"},
+    "version": {"type": "string"},
+    "overall_score": {"type": "integer", "minimum": 0, "maximum": 100},
+    "scores": {
+      "type": "object",
+      "required": ["plot_logic", "character_consistency", "style_consistency", "tension", "readability", "adaptation_value", "originality_risk"],
+      "properties": {
+        "plot_logic": {"type": "integer", "minimum": 1, "maximum": 10},
+        "character_consistency": {"type": "integer", "minimum": 1, "maximum": 10},
+        "style_consistency": {"type": "integer", "minimum": 1, "maximum": 10},
+        "tension": {"type": "integer", "minimum": 1, "maximum": 10},
+        "readability": {"type": "integer", "minimum": 1, "maximum": 10},
+        "adaptation_value": {"type": "integer", "minimum": 1, "maximum": 10},
+        "originality_risk": {"type": "integer", "minimum": 1, "maximum": 10}
+      },
+      "additionalProperties": true
+    },
+    "problems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["type", "severity", "location", "problem", "suggestion"],
+        "properties": {
+          "type": {"type": "string"},
+          "severity": {"type": "string"},
+          "location": {"type": "string"},
+          "problem": {"type": "string"},
+          "suggestion": {"type": "string"}
+        },
+        "additionalProperties": true
+      }
+    },
+    "revision_instruction": {"type": "string"}
+  },
+  "additionalProperties": true
+}
+

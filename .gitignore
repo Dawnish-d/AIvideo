@@ -1,0 +1,17 @@
+.env*
+!.env.example
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+dist/
+build/
+coverage/
+*.log
+*.zip
+projects/
+.local_archive/
+exports/
+.workspace_deps/
+docs/~$*.docx

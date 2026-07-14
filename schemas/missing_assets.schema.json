@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["project_id", "chapter_id", "missing_assets"],
+  "properties": {
+    "project_id": {"type": "string"},
+    "chapter_id": {"type": "string"},
+    "created_at": {"type": "string"},
+    "missing_assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["asset_id", "asset_type", "priority", "generation_prompt"],
+        "properties": {
+          "asset_id": {"type": "string"},
+          "asset_type": {
+            "type": "string",
+            "enum": [
+              "character_pose",
+              "character_expression",
+              "scene_background",
+              "prop_item",
+              "audio_placeholder"
+            ]
+          },
+          "character_id": {"type": "string"},
+          "action": {"type": "string"},
+          "emotion": {"type": "string"},
+          "angle": {"type": "string"},
+          "scene_id": {"type": "string"},
+          "prop_id": {"type": "string"},
+          "audio_role": {"type": "string"},
+          "priority": {"type": "string"},
+          "generation_prompt": {"type": "string"},
+          "source_shot_id": {"type": "string"}
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}
+

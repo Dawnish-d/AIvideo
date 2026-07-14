@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["character_id", "name", "role", "age", "identity", "appearance", "personality", "goal", "fear", "secret", "relationship", "voice_style", "visual_adaptation"],
+  "properties": {
+    "character_id": {"type": "string"},
+    "name": {"type": "string"},
+    "role": {"type": "string", "const": "protagonist"},
+    "age": {"type": "integer"},
+    "identity": {"type": "string"},
+    "appearance": {
+      "type": "object",
+      "required": ["gender", "body_type", "hair", "clothing_style"],
+      "properties": {
+        "gender": {"type": "string"},
+        "body_type": {"type": "string"},
+        "hair": {"type": "string"},
+        "clothing_style": {"type": "string"}
+      },
+      "additionalProperties": true
+    },
+    "personality": {
+      "type": "object",
+      "required": ["surface", "inner", "weakness", "strength"],
+      "properties": {
+        "surface": {"type": "string"},
+        "inner": {"type": "string"},
+        "weakness": {"type": "string"},
+        "strength": {"type": "string"}
+      },
+      "additionalProperties": true
+    },
+    "goal": {"type": "string"},
+    "fear": {"type": "string"},
+    "secret": {"type": "string"},
+    "relationship": {"type": "object"},
+    "voice_style": {"type": "string"},
+    "visual_adaptation": {
+      "type": "object",
+      "required": ["asset_priority", "required_expressions", "required_poses"],
+      "properties": {
+        "asset_priority": {"type": "string"},
+        "required_expressions": {"type": "array", "minItems": 4, "items": {"type": "string"}},
+        "required_poses": {"type": "array", "minItems": 4, "items": {"type": "string"}}
+      },
+      "additionalProperties": true
+    },
+    "background": {"type": "string"},
+    "motivation": {"type": "string"},
+    "secrets": {"type": "array", "items": {"type": "string"}},
+    "visual_notes": {"type": "string"},
+    "relationships": {"type": "array"}
+  },
+  "additionalProperties": true
+}

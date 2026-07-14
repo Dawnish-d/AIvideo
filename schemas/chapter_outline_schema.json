@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["chapter_id", "title", "position", "chapter_goal", "summary", "characters", "conflict", "hook_start", "hook_end", "word_count_target", "adaptation_value", "scene_plan"],
+  "properties": {
+    "chapter_id": {"type": "string"},
+    "title": {"type": "string"},
+    "position": {"type": "integer", "minimum": 1},
+    "chapter_goal": {"type": "string"},
+    "summary": {"type": "string"},
+    "main_scene": {"type": "string"},
+    "characters": {"type": "array", "items": {"type": "string"}},
+    "conflict": {"type": "string"},
+    "emotional_curve": {"type": "array", "items": {"type": "string"}},
+    "hook_start": {"type": "string"},
+    "hook_end": {"type": "string"},
+    "foreshadowing": {"type": "array", "items": {"type": "string"}},
+    "word_count_target": {"type": "integer", "minimum": 500},
+    "adaptation_value": {"type": "integer", "minimum": 1, "maximum": 10},
+    "scene_plan": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["scene_id", "scene_title", "location", "time", "characters", "props", "scene_goal", "actions", "emotion_curve", "visual_notes"],
+        "properties": {
+          "scene_id": {"type": "string"},
+          "scene_title": {"type": "string"},
+          "location": {"type": "string"},
+          "time": {"type": "string"},
+          "characters": {"type": "array", "items": {"type": "string"}},
+          "props": {"type": "array", "items": {"type": "string"}},
+          "scene_goal": {"type": "string"},
+          "actions": {"type": "array", "items": {"type": "string"}},
+          "emotion_curve": {"type": "array", "items": {"type": "string"}},
+          "visual_notes": {"type": "string"}
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}
+

@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "project_id",
+    "chapter_id",
+    "created_at",
+    "character_prompts",
+    "scene_prompts",
+    "prop_prompts",
+    "prompt_count"
+  ],
+  "properties": {
+    "project_id": {"type": "string"},
+    "chapter_id": {"type": "string"},
+    "created_at": {"type": "string"},
+    "source_files": {"type": "array", "items": {"type": "string"}},
+    "prompt_count": {"type": "integer", "minimum": 0},
+    "character_prompts": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/visual_prompt"}
+    },
+    "scene_prompts": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/visual_prompt"}
+    },
+    "prop_prompts": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/visual_prompt"}
+    }
+  },
+  "$defs": {
+    "visual_prompt": {
+      "type": "object",
+      "required": [
+        "prompt_id",
+        "asset_id",
+        "asset_type",
+        "name",
+        "chinese_description",
+        "english_prompt",
+        "source_shot_ids"
+      ],
+      "properties": {
+        "prompt_id": {"type": "string"},
+        "asset_id": {"type": "string"},
+        "asset_type": {"type": "string", "enum": ["character", "scene", "prop"]},
+        "name": {"type": "string"},
+        "chinese_description": {"type": "string"},
+        "english_prompt": {"type": "string"},
+        "source_shot_ids": {"type": "array", "items": {"type": "string"}}
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}

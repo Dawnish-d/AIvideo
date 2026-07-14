@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["project_id", "run_id", "started_at", "status", "current_stage", "stages"],
+  "properties": {
+    "project_id": {"type": "string"},
+    "run_id": {"type": "string"},
+    "started_at": {"type": "string"},
+    "finished_at": {"type": ["string", "null"]},
+    "status": {"type": "string", "enum": ["running", "completed", "failed"]},
+    "current_stage": {"type": "string"},
+    "error": {"type": "string"},
+    "stages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "stage",
+          "agent",
+          "status",
+          "started_at",
+          "finished_at",
+          "input_files",
+          "output_files",
+          "error"
+        ],
+        "properties": {
+          "stage": {"type": "string"},
+          "agent": {"type": "string"},
+          "status": {"type": "string", "enum": ["pending", "running", "success", "failed"]},
+          "started_at": {"type": ["string", "null"]},
+          "finished_at": {"type": ["string", "null"]},
+          "input_files": {"type": "array", "items": {"type": "string"}},
+          "output_files": {"type": "array", "items": {"type": "string"}},
+          "error": {"type": ["string", "null"]}
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}

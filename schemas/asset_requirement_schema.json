@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["chapter_id", "required_assets"],
+  "properties": {
+    "chapter_id": {"type": "string"},
+    "required_assets": {
+      "type": "object",
+      "required": ["characters", "scenes", "props", "audio"],
+      "properties": {
+        "characters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["character_id", "poses", "expressions", "priority"],
+            "properties": {
+              "character_id": {"type": "string"},
+              "poses": {"type": "array", "items": {"type": "string"}},
+              "expressions": {"type": "array", "items": {"type": "string"}},
+              "priority": {"type": "string"}
+            },
+            "additionalProperties": true
+          }
+        },
+        "scenes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["scene_id", "description", "priority"],
+            "properties": {
+              "scene_id": {"type": "string"},
+              "description": {"type": "string"},
+              "priority": {"type": "string"}
+            },
+            "additionalProperties": true
+          }
+        },
+        "props": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["prop_id", "description", "priority"],
+            "properties": {
+              "prop_id": {"type": "string"},
+              "description": {"type": "string"},
+              "priority": {"type": "string"}
+            },
+            "additionalProperties": true
+          }
+        },
+        "audio": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["type", "description", "priority"],
+            "properties": {
+              "type": {"type": "string"},
+              "description": {"type": "string"},
+              "priority": {"type": "string"}
+            },
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}
+

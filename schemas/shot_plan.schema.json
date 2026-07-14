@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["project_id", "chapter_id", "shots"],
+  "properties": {
+    "project_id": {"type": "string"},
+    "chapter_id": {"type": "string"},
+    "created_at": {"type": "string"},
+    "aspect_ratio": {"type": "string"},
+    "shot_count": {"type": "integer", "minimum": 1},
+    "shots": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "shot_id",
+          "source_scene_id",
+          "duration_sec",
+          "visual_goal",
+          "scene",
+          "characters",
+          "props",
+          "camera",
+          "dialogue",
+          "voiceover",
+          "required_assets"
+        ],
+        "properties": {
+          "shot_id": {"type": "string"},
+          "source_scene_id": {"type": "string"},
+          "duration_sec": {"type": "integer", "minimum": 1, "maximum": 10},
+          "visual_goal": {"type": "string"},
+          "scene": {
+            "type": "object",
+            "required": ["location", "time", "weather", "mood"],
+            "properties": {
+              "location": {"type": "string"},
+              "time": {"type": "string"},
+              "weather": {"type": "string"},
+              "mood": {"type": "string"}
+            },
+            "additionalProperties": true
+          },
+          "characters": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["character_id", "name", "position", "pose", "action", "emotion", "angle"],
+              "properties": {
+                "character_id": {"type": "string"},
+                "name": {"type": "string"},
+                "position": {"type": "string"},
+                "pose": {"type": "string"},
+                "action": {"type": "string"},
+                "emotion": {"type": "string"},
+                "angle": {"type": "string"}
+              },
+              "additionalProperties": true
+            }
+          },
+          "props": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["prop_id", "position"],
+              "properties": {
+                "prop_id": {"type": "string"},
+                "position": {"type": "string"}
+              },
+              "additionalProperties": true
+            }
+          },
+          "camera": {
+            "type": "object",
+            "required": ["shot_size", "movement", "aspect_ratio"],
+            "properties": {
+              "shot_size": {"type": "string"},
+              "movement": {"type": "string"},
+              "aspect_ratio": {"type": "string"}
+            },
+            "additionalProperties": true
+          },
+          "dialogue": {"type": "array"},
+          "voiceover": {"type": "string"},
+          "required_assets": {"type": "array", "items": {"type": "string"}, "minItems": 1}
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}
+

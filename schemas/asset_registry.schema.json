@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["project_id", "chapter_id", "created_at", "asset_count", "assets"],
+  "properties": {
+    "project_id": {"type": "string"},
+    "chapter_id": {"type": "string"},
+    "created_at": {"type": "string"},
+    "source_file": {"type": "string"},
+    "asset_count": {"type": "integer", "minimum": 0},
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "asset_id",
+          "asset_type",
+          "name",
+          "description",
+          "priority",
+          "status",
+          "file_path",
+          "source",
+          "reusable",
+          "created_at"
+        ],
+        "properties": {
+          "asset_id": {"type": "string"},
+          "asset_type": {
+            "type": "string",
+            "enum": ["character", "scene", "prop", "audio"]
+          },
+          "name": {"type": "string"},
+          "description": {"type": "string"},
+          "priority": {"type": "string", "enum": ["high", "medium", "low"]},
+          "status": {"type": "string", "enum": ["pending", "generated", "failed", "skipped", "missing"]},
+          "file_path": {"type": "string"},
+          "source": {"type": "string"},
+          "reusable": {"type": "boolean"},
+          "created_at": {"type": "string"},
+          "generation_params": {
+            "type": "object",
+            "properties": {
+              "backend": {"type": "string"},
+              "seed": {"type": ["integer", "null"]},
+              "width": {"type": ["integer", "null"]},
+              "height": {"type": ["integer", "null"]},
+              "steps": {"type": ["integer", "null"]},
+              "cfg": {"type": ["number", "null"]},
+              "sampler_name": {"type": ["string", "null"]},
+              "scheduler": {"type": ["string", "null"]},
+              "workflow_name": {"type": "string"},
+              "workflow_version": {"type": "string"},
+              "checkpoint": {"type": "string"}
+            },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}

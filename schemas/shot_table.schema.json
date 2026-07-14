@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["project_id", "chapter_id", "created_at", "shot_count", "shots"],
+  "properties": {
+    "project_id": {"type": "string"},
+    "chapter_id": {"type": "string"},
+    "created_at": {"type": "string"},
+    "source_file": {"type": "string"},
+    "shot_count": {"type": "integer", "minimum": 1},
+    "shots": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "shot_id",
+          "scene_id",
+          "duration_sec",
+          "location",
+          "characters",
+          "action",
+          "emotion",
+          "props",
+          "camera",
+          "voiceover",
+          "required_assets"
+        ],
+        "properties": {
+          "shot_id": {"type": "string", "pattern": "^shot_[0-9]{3,}$"},
+          "scene_id": {"type": "string"},
+          "duration_sec": {"type": "integer", "minimum": 1, "maximum": 30},
+          "location": {"type": "string"},
+          "characters": {"type": "array", "items": {"type": "string"}},
+          "action": {"type": "string"},
+          "emotion": {"type": "string"},
+          "props": {"type": "array", "items": {"type": "string"}},
+          "camera": {"type": "string"},
+          "voiceover": {"type": "string"},
+          "required_assets": {
+            "type": "array",
+            "minItems": 1,
+            "items": {"type": "string"}
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}

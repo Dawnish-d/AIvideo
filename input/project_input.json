@@ -1,0 +1,15 @@
+{
+  "mode": "user_guided",
+  "genre": "全民穿越",
+  "basic_idea": "全民穿越，进入海贼王世界，男主一步一步招募船员，最终揭开世界真相，找到大秘宝。",
+  "main_character": "男大学生",
+  "style": "热烈、有张力、热血",
+  "target_reader": "喜欢战斗爽",
+  "adaptation_priority": true,
+  "chapter_count": 1,
+  "forbidden_elements": [
+    "不要出现过度血腥描写",
+    "不要直接模仿具体已出版作品",
+    "不要使用真实学校名称"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["project_id", "chapter_id", "title", "total_duration_sec", "shots", "status", "next_steps"],
+  "properties": {
+    "project_id": {"type": "string"},
+    "chapter_id": {"type": "string"},
+    "title": {"type": "string"},
+    "created_at": {"type": "string"},
+    "total_duration_sec": {"type": "integer", "minimum": 1},
+    "shots": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+    "status": {"type": "string", "enum": ["ready_for_render", "needs_revision"]},
+    "review_status": {"type": "string"},
+    "render_mode": {"type": "string"},
+    "next_steps": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": true
+}
+

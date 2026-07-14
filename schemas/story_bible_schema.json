@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["title", "logline", "genre", "theme", "tone", "target_reader", "world_type", "core_hook", "main_conflict", "ending_direction", "protagonist_arc", "main_characters", "forbidden_elements", "adaptation_notes"],
+  "properties": {
+    "project_id": {"type": "string"},
+    "title": {"type": "string"},
+    "logline": {"type": "string"},
+    "genre": {"type": "array", "items": {"type": "string"}},
+    "theme": {"type": "string"},
+    "tone": {"type": "string"},
+    "target_reader": {"type": "string"},
+    "world_type": {"type": "string"},
+    "core_hook": {"type": "string"},
+    "main_conflict": {"type": "string"},
+    "ending_direction": {"type": "string"},
+    "protagonist_arc": {"type": "string"},
+    "main_characters": {"type": "array"},
+    "forbidden_elements": {"type": "array", "items": {"type": "string"}},
+    "adaptation_notes": {
+      "type": "object",
+      "required": ["adaptation_priority", "preferred_scene_count_per_chapter", "preferred_character_count_per_scene", "visual_style"],
+      "properties": {
+        "adaptation_priority": {"type": "boolean"},
+        "preferred_scene_count_per_chapter": {"type": "integer", "minimum": 1},
+        "preferred_character_count_per_scene": {"type": "integer", "minimum": 1},
+        "visual_style": {"type": "string"}
+      },
+      "additionalProperties": true
+    },
+    "core_concept": {"type": "string"},
+    "world_rules": {"type": "array", "items": {"type": "string"}},
+    "themes": {"type": "array", "items": {"type": "string"}},
+    "chapters": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["chapter_id", "title", "goal"],
+        "properties": {
+          "chapter_id": {"type": "string"},
+          "title": {"type": "string"},
+          "goal": {"type": "string"}
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}

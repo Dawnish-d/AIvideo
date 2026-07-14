@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["chapter_id", "adaptation_scenes"],
+  "properties": {
+    "chapter_id": {"type": "string"},
+    "adaptation_scenes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["scene_id", "duration_estimate", "location", "characters", "action", "emotion", "dialogue", "camera", "assets"],
+        "properties": {
+          "scene_id": {"type": "string"},
+          "duration_estimate": {"type": "string"},
+          "location": {"type": "string"},
+          "characters": {"type": "array", "items": {"type": "string"}},
+          "action": {"type": "string"},
+          "emotion": {"type": "string"},
+          "dialogue": {"type": "string"},
+          "camera": {"type": "string"},
+          "assets": {"type": "array", "items": {"type": "string"}}
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}
+

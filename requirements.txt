@@ -1,0 +1,6 @@
+openai
+python-dotenv
+pydantic
+jsonschema
+pytest
+
