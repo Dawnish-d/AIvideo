@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["status", "score", "summary", "audience_answers", "open_loop_count", "issues", "strengths"],
+  "properties": {
+    "project_id": {"type": "string"},
+    "chapter_id": {"type": "string"},
+    "created_at": {"type": "string"},
+    "status": {"type": "string", "enum": ["passed", "failed"]},
+    "score": {"type": "integer", "minimum": 0, "maximum": 100},
+    "summary": {"type": "string"},
+    "audience_answers": {
+      "type": "object",
+      "required": ["protagonist", "setting", "immediate_goal", "stakes", "obstacle", "tactic", "outcome", "unresolved_question"],
+      "properties": {
+        "protagonist": {"type": "string"},
+        "setting": {"type": "string"},
+        "immediate_goal": {"type": "string"},
+        "stakes": {"type": "string"},
+        "obstacle": {"type": "string"},
+        "tactic": {"type": "string"},
+        "outcome": {"type": "string"},
+        "unresolved_question": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "open_loop_count": {"type": "integer", "minimum": 0, "maximum": 20},
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["beat_id", "severity", "category", "script_evidence", "problem", "required_change"],
+        "properties": {
+          "beat_id": {"type": "string"},
+          "severity": {"type": "string", "enum": ["high", "medium", "low"]},
+          "category": {"type": "string", "enum": ["missing_context", "ambiguous_reference", "unclear_goal", "unclear_stakes", "causal_gap", "missing_payoff", "character_introduction", "open_loop_overload", "pacing"]},
+          "script_evidence": {"type": "string"},
+          "problem": {"type": "string"},
+          "required_change": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "strengths": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": false
+}

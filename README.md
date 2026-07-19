@@ -10,13 +10,16 @@
 -> mock 图片或 ComfyUI txt2img 图片资产
 ```
 
-当前系统已经覆盖“小说第一章生成、视频前置数据、图片资产生成、单镜头静态合成、可选 FFmpeg 导出和规则质检”闭环。它还不是完整的视频生产系统，不包含配音、图生视频、多镜头自动剪辑或自动发布。
+当前系统已经覆盖“小说第一章生成、事件级改编、冷观众内容审查、逐镜头图片、分角色配音、音效混音、多镜头剪辑和 FFmpeg 成片”闭环。它仍不包含真正的图生视频人物动作或自动发布。
 
 ## 当前状态
 
-截至 2026-07-10，本地验证结果：
+截至 2026-07-19，本地验证结果：
 
-- 完整测试：`90 passed`
+- 完整测试：`116 passed`
+- 当前真实成片：16 镜头、52.12 秒、1080x1920、H.264/AAC
+- 内容审查：确定性 100、原著语义 100、陌生观众理解 97
+- 视觉就绪：16/16 独立画面，多样性 1.0
 - `python main.py --mock`：通过
 - `python main.py --video-mvp --mock`：通过
 - `python main.py --generate-assets --mock --shot-id shot_001`：通过（5 张图片、1 个 audio skipped）
@@ -112,7 +115,9 @@ ComfyUI 当前仅支持最小 txt2img，不支持 ControlNet、LoRA、图生图�
 
 ### 6. 单镜头静态预览、导出与质检
 
-`--compose-shot --shot-id shot_001` 默认使用 storyboard 生成 1080x1920 的分镜预览，`--layout composite` 保留叠图布局。`--render-shot` 使用 FFmpeg 将其导出为固定 5 秒、25 fps、H.264 MP4，支持 `--motion none` 与 `--motion slow_zoom_in`；FFmpeg 不存在时会返回清晰错误并保存 failed manifest。`--review-shot` 分别检查实际合成图层、该镜头完整资产就绪状态、预览、渲染和字幕。
+`--compose-shot --shot-id shot_001` 默认使用 storyboard 生成 1080x1920 的分镜预览，`--layout full_frame` 用于正式竖屏画面。`--render-shot` 使用 FFmpeg 按镜头表时长和实际配音长度导出 25 fps、H.264/AAC MP4，支持推近、拉远和左右横移；FFmpeg 不存在时会返回清晰错误并保存 failed manifest。`--review-shot` 分别检查实际合成图层、镜头完整资产就绪状态、预览、渲染和字幕。
+
+内容优先的视频链路会先建立原文事件账本，再依次执行事件连续性审核、平台脚本规划、规则审核、独立原著语义审核、完全不读取小说的冷观众理解审核、镜头表生成、逐镜头提示词和视觉就绪审核。每条短片只承载一个本集承诺和一个明确回报，结尾最多保留一个主要问题。`--render-video-release` 只接受视觉就绪审核通过的镜头，并自动完成全镜头合成、分角色 Edge TTS、港口环境声与动作声混音、动态渲染和最终组装。每个镜头使用内容签名断点续跑；脚本、镜头绑定、源图或运动参数改变时只重渲受影响镜头。
 
 支持先用 `--video-clean --include-legacy-video` 清理当前和旧视频临时产物。图片资产生成可用 `--shot-id`、`--asset-id`、`--asset-type`、`--limit` 做小批量筛选，并在登记表写入可复现的 `generation_params`。本地 venv 与 FFmpeg 位于 `.workspace_deps/`；渲染器优先读取 `FFMPEG_BINARY`，再读取 PATH。
 
@@ -149,6 +154,8 @@ python main.py --mock
 
 ```powershell
 python main.py --video-mvp --mock
+$env:FFMPEG_BINARY="$PWD\.workspace_deps\ffmpeg\bin\ffmpeg.exe"
+python main.py --render-video-release --voice-backend edge_tts --transition none
 ```
 
 ### 5. 生成 Mock 图片资产
@@ -181,15 +188,19 @@ http://127.0.0.1:8765/?token=xxxxxxxx
 | `python main.py --validate-only` | 校验已有项目 | 否 |
 | `python main.py --diagnose` | 更新诊断报告 | 否 |
 | `python main.py --web` | 启动本地 Web 控制台 | 否 |
-| `python main.py --video-mvp --mock` | 生成镜头表、资产登记表和视觉提示词 | 否 |
+| `python main.py --video-mvp --mock` | 生成事件账本、平台脚本、审核结果、镜头表、逐镜头提示词与资产登记表 | 否 |
 | `python main.py --video-only --mock` | `--video-mvp` 的别名 | 否 |
 | `python main.py --generate-assets --mock` | 生成 mock 图片或 JSON 占位资产 | 否 |
 | `python main.py --generate-assets --mock --shot-id shot_001` | 仅生成镜头所需图片资产，audio 保持 skipped | 否 |
 | `python main.py --video-clean --include-legacy-video` | 清理视频临时产物与旧链路遗留文件 | 否 |
 | `python main.py --compose-shot --shot-id shot_001 --layout storyboard` | 生成分镜卡式 1080x1920 静态预览 | Pillow |
 | `python main.py --compose-shot --shot-id shot_001 --layout composite` | 生成叠图式 1080x1920 静态预览 | Pillow |
-| `python main.py --render-shot --shot-id shot_001 --motion slow_zoom_in` | 导出带轻微推近的 5 秒 H.264 MP4 | FFmpeg |
+| `python main.py --compose-shot --shot-id shot_001 --layout full_frame` | 生成正式竖屏静态镜头预览 | Pillow |
+| `python main.py --generate-voiceover --shot-id shot_001 --voice-backend edge_tts` | 生成镜头级中文神经配音 | Edge TTS、FFmpeg |
+| `python main.py --render-shot --shot-id shot_001 --motion slow_zoom_in` | 按镜头/配音时长导出带轻微推近的 H.264/AAC MP4 | FFmpeg |
 | `python main.py --review-shot --shot-id shot_001` | 生成规则质检报告 | 否 |
+| `python main.py --assemble-video --transition none` | 按镜头表顺序组装已渲染镜头 | FFmpeg |
+| `python main.py --render-video-release --voice-backend edge_tts --transition none` | 一键合成、配音、混音、渲染并断点续跑完整竖屏成片 | Pillow、Edge TTS、FFmpeg |
 | `python main.py --check-comfyui` | 检查 ComfyUI 地址和端口 | ComfyUI 可选 |
 | `python main.py --generate-assets --backend comfyui` | 用 ComfyUI 生成 txt2img 图片 | ComfyUI |
 | `python -m pytest -q` | 运行完整测试 | 否 |
@@ -264,6 +275,10 @@ IMAGE_OUTPUT_FORMAT=png
 | 内容 | 路径 |
 | --- | --- |
 | 镜头表 | `projects/novel_001/video_mvp/shot_table.json` |
+| 原文事件账本与审核 | `projects/novel_001/video_mvp/source_event_ledger.json`、`source_event_ledger_review.json` |
+| 平台短视频脚本与审核 | `projects/novel_001/video_mvp/platform_script.json`、`platform_script_review.json`、`platform_script_semantic_review.json` |
+| 逐镜头提示与画面绑定 | `projects/novel_001/video_mvp/shot_frame_prompts.json`、`shot_frame_registry.json` |
+| 视觉就绪审核 | `projects/novel_001/video_mvp/shot_visual_readiness_review.json` |
 | 资产登记表 | `projects/novel_001/video_mvp/asset_registry.json` |
 | 视觉提示词 | `projects/novel_001/video_mvp/visual_prompts.json` |
 | 视频数据运行清单 | `projects/novel_001/video_mvp/video_mvp_manifest.json` |
@@ -271,6 +286,8 @@ IMAGE_OUTPUT_FORMAT=png
 | 静态合成方案 | `projects/novel_001/video_mvp/composition_plan.json` |
 | 静态镜头预览 | `projects/novel_001/video_mvp/shot_previews/shot_001_preview.png` |
 | 渲染视频与清单 | `projects/novel_001/video_mvp/rendered_shots/shot_001.mp4`、`shot_render_manifest.json` |
+| 镜头混音 | `projects/novel_001/video_mvp/mixed_audio/`、`sound_design_manifests/` |
+| 最终成片与发布清单 | `projects/novel_001/video_mvp/final/final_video.mp4`、`final_video_manifest.json`、`release_render_manifest.json` |
 | 规则质检报告 | `projects/novel_001/video_mvp/shot_quality_report.json` |
 | 视频数据日志 | `projects/novel_001/video_mvp/logs/video_mvp_generation_log.jsonl` |
 

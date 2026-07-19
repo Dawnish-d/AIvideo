@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["project_id", "chapter_id", "created_at", "status", "score", "metrics", "issues"],
+  "properties": {
+    "project_id": {"type": "string"},
+    "chapter_id": {"type": "string"},
+    "created_at": {"type": "string"},
+    "status": {"type": "string", "enum": ["passed", "failed"]},
+    "score": {"type": "number", "minimum": 0, "maximum": 100},
+    "metrics": {"type": "object"},
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["shot_id", "severity", "issue_type", "message"],
+        "properties": {
+          "shot_id": {"type": "string"},
+          "severity": {"type": "string", "enum": ["high", "medium", "low"]},
+          "issue_type": {"type": "string"},
+          "message": {"type": "string"}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

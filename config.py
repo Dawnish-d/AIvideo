@@ -90,14 +90,32 @@ JSON_SCHEMA_MAP = {
 }
 
 VIDEO_MVP_REQUIRED_FILES = [
+    "video_mvp/source_event_ledger.json",
+    "video_mvp/source_event_ledger_review.json",
+    "video_mvp/platform_script.json",
+    "video_mvp/platform_script_review.json",
+    "video_mvp/platform_script_semantic_review.json",
+    "video_mvp/cold_audience_review.json",
     "video_mvp/shot_table.json",
+    "video_mvp/shot_frame_prompts.json",
+    "video_mvp/shot_frame_registry.json",
+    "video_mvp/shot_visual_readiness_review.json",
     "video_mvp/asset_registry.json",
     "video_mvp/visual_prompts.json",
     "video_mvp/video_mvp_manifest.json",
 ]
 
 VIDEO_MVP_JSON_SCHEMA_MAP = {
+    "video_mvp/source_event_ledger.json": "source_event_ledger.schema.json",
+    "video_mvp/source_event_ledger_review.json": "source_event_ledger_review.schema.json",
+    "video_mvp/platform_script.json": "platform_script.schema.json",
+    "video_mvp/platform_script_review.json": "platform_script_review.schema.json",
+    "video_mvp/platform_script_semantic_review.json": "platform_script_semantic_review.schema.json",
+    "video_mvp/cold_audience_review.json": "cold_audience_review.schema.json",
     "video_mvp/shot_table.json": "shot_table.schema.json",
+    "video_mvp/shot_frame_prompts.json": "shot_frame_prompts.schema.json",
+    "video_mvp/shot_frame_registry.json": "shot_frame_registry.schema.json",
+    "video_mvp/shot_visual_readiness_review.json": "shot_visual_readiness_review.schema.json",
     "video_mvp/asset_registry.json": "asset_registry.schema.json",
     "video_mvp/visual_prompts.json": "visual_prompts.schema.json",
     "video_mvp/video_mvp_manifest.json": "video_mvp_manifest.schema.json",

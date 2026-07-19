@@ -46,7 +46,46 @@ def repair_json_text(text: str) -> str:
     candidate = extract_json_candidate(text)
     candidate = candidate.replace("\ufeff", "").strip()
     candidate = re.sub(r",\s*([}\]])", r"\1", candidate)
-    return candidate
+    return _balance_json_delimiters(candidate)
+
+
+def _balance_json_delimiters(text: str) -> str:
+    output: list[str] = []
+    stack: list[str] = []
+    in_string = False
+    escaped = False
+    matching = {"}": "{", "]": "["}
+    closing = {"{": "}", "[": "]"}
+    for char in text:
+        if in_string:
+            output.append(char)
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+            continue
+        if char == '"':
+            in_string = True
+            output.append(char)
+            continue
+        if char in closing:
+            stack.append(char)
+            output.append(char)
+            continue
+        if char in matching:
+            expected = matching[char]
+            while stack and stack[-1] != expected:
+                output.append(closing[stack.pop()])
+            if stack and stack[-1] == expected:
+                stack.pop()
+                output.append(char)
+            continue
+        output.append(char)
+    while stack:
+        output.append(closing[stack.pop()])
+    return "".join(output)
 
 
 def parse_json_text(text: str) -> tuple[dict[str, Any] | None, str | None, str]:

@@ -22,6 +22,24 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--web", action="store_true", help="Start the local web console.")
     parser.add_argument("--video-mvp", action="store_true", help="Run the mock novel-to-video MVP workflow only.")
     parser.add_argument("--video-only", action="store_true", help="Alias for --video-mvp.")
+    parser.add_argument(
+        "--video-platform",
+        choices=["douyin", "bilibili", "generic"],
+        default="douyin",
+        help="Platform grammar used by the content-first video script planner.",
+    )
+    parser.add_argument(
+        "--target-duration",
+        type=float,
+        default=45,
+        help="Target duration in seconds for the platform script and executable shot plan.",
+    )
+    parser.add_argument(
+        "--max-script-revisions",
+        type=int,
+        default=4,
+        help="Maximum content-review revision cycles before the video pipeline fails closed.",
+    )
     parser.add_argument("--generate-assets", action="store_true", help="Generate image assets from video_mvp/visual_prompts.json.")
     parser.add_argument("--check-comfyui", action="store_true", help="Check whether ComfyUI is reachable.")
     parser.add_argument("--backend", choices=["mock", "comfyui"], help="Image backend for --generate-assets.")
@@ -31,10 +49,33 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--video-clean", action="store_true", help="Remove temporary video_mvp outputs only.")
     parser.add_argument("--compose-shot", action="store_true", help="Compose a static 1080x1920 shot preview.")
     parser.add_argument("--render-shot", action="store_true", help="Render a static preview to a five-second MP4.")
+    parser.add_argument("--generate-voiceover", action="store_true", help="Generate a shot-scoped narration WAV with Windows System.Speech.")
     parser.add_argument("--review-shot", action="store_true", help="Write a rule-based quality report for one shot.")
+    parser.add_argument("--assemble-video", action="store_true", help="Assemble rendered shots into one final MP4.")
+    parser.add_argument(
+        "--render-video-release",
+        action="store_true",
+        help="Compose, voice, sound-design, render, and assemble every visually verified shot.",
+    )
+    parser.add_argument("--review-profile", choices=["structural", "release"], default="release", help="Quality gate used by --review-shot.")
+    parser.add_argument(
+        "--transition",
+        choices=["none", "fade", "fadeblack"],
+        default="fadeblack",
+        help="Transition used by --assemble-video.",
+    )
+    parser.add_argument("--transition-duration", type=float, default=0.24, help="Transition duration in seconds.")
     parser.add_argument("--shot-id", help="Shot ID for asset generation, composition, rendering, or review.")
-    parser.add_argument("--layout", choices=["storyboard", "composite"], default="storyboard", help="Layout for --compose-shot.")
-    parser.add_argument("--motion", choices=["none", "slow_zoom_in"], default="none", help="Motion for --render-shot.")
+    parser.add_argument("--layout", choices=["storyboard", "composite", "full_frame"], default="storyboard", help="Layout for --compose-shot.")
+    parser.add_argument(
+        "--motion",
+        choices=["none", "slow_zoom_in", "slow_zoom_out", "pan_left", "pan_right"],
+        default="none",
+        help="Motion for --render-shot.",
+    )
+    parser.add_argument("--voice-name", help="Installed Windows speech voice used by --generate-voiceover.")
+    parser.add_argument("--voice-rate", type=int, help="Speech rate from -10 to 10; defaults to the shot plan or 1.")
+    parser.add_argument("--voice-backend", choices=["edge_tts", "windows"], default="edge_tts", help="Narration backend.")
     parser.add_argument("--include-legacy-video", action="store_true", help="Also remove legacy video-MVP outputs with --video-clean.")
     parser.add_argument("--web-host", default="127.0.0.1", help="Host for the local web console.")
     parser.add_argument("--web-port", type=int, default=8765, help="Port for the local web console.")
@@ -70,11 +111,20 @@ def main() -> int:
     if args.compose_shot:
         return compose_shot(args)
 
+    if args.generate_voiceover:
+        return generate_voiceover(args)
+
     if args.render_shot:
         return render_shot(args)
 
     if args.review_shot:
         return review_shot(args)
+
+    if args.assemble_video:
+        return assemble_video(args)
+
+    if args.render_video_release:
+        return render_video_release(args)
 
     if args.video_mvp or args.video_only:
         from workflows.novel_to_video_mvp import generate_video_mvp
@@ -229,6 +279,27 @@ def render_shot(args: argparse.Namespace) -> int:
     return 1
 
 
+def generate_voiceover(args: argparse.Namespace) -> int:
+    if not args.shot_id:
+        print("--generate-voiceover requires --shot-id <shot_id>.")
+        return 2
+    from tools.voiceover_generator import generate_voiceover as synthesize_voiceover
+
+    project_dir = Path(os.environ.get("AI_NOVEL_PROJECT_DIR", PROJECT_DIR))
+    result = synthesize_voiceover(
+        project_dir,
+        args.shot_id,
+        backend=args.voice_backend,
+        voice_name=args.voice_name,
+        rate=args.voice_rate,
+    )
+    if result["status"] == "generated":
+        print(f"Voiceover generated: {result['output_audio']}")
+        return 0
+    print(f"Voiceover generation failed: {result['error']}")
+    return 1
+
+
 def review_shot(args: argparse.Namespace) -> int:
     if not args.shot_id:
         print("--review-shot requires --shot-id <shot_id>.")
@@ -237,11 +308,46 @@ def review_shot(args: argparse.Namespace) -> int:
 
     project_dir = Path(os.environ.get("AI_NOVEL_PROJECT_DIR", PROJECT_DIR))
     try:
-        result = ShotQualityReviewerAgent(project_dir).run(args.shot_id)
+        result = ShotQualityReviewerAgent(project_dir).run(args.shot_id, profile=args.review_profile)
     except Exception as exc:
         print(f"Failed shot review: {type(exc).__name__}: {exc}")
         return 1
     print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0
+
+
+def assemble_video(args: argparse.Namespace) -> int:
+    from tools.video_sequence_assembler import assemble_video_sequence
+
+    project_dir = Path(os.environ.get("AI_NOVEL_PROJECT_DIR", PROJECT_DIR))
+    result = assemble_video_sequence(
+        project_dir,
+        transition=args.transition,
+        transition_duration=args.transition_duration,
+    )
+    if result["status"] == "assembled":
+        print(f"Final video assembled: {result['output_video']}")
+        return 0
+    print(f"Final video assembly failed: {result['error']}")
+    return 1
+
+
+def render_video_release(args: argparse.Namespace) -> int:
+    from tools.release_video_pipeline import render_video_release as render_release
+
+    project_dir = Path(os.environ.get("AI_NOVEL_PROJECT_DIR", PROJECT_DIR))
+    try:
+        result = render_release(
+            project_dir,
+            voice_backend=args.voice_backend,
+            layout="full_frame",
+            transition=args.transition,
+            ffmpeg_binary=os.environ.get("FFMPEG_BINARY") or None,
+        )
+    except Exception as exc:
+        print(f"Release video render failed: {type(exc).__name__}: {exc}")
+        return 1
+    print(f"Release video rendered: {result['final_video']}")
     return 0
 
 

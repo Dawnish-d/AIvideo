@@ -10,7 +10,15 @@ from typing import Any, Callable
 
 from agents.video import (
     AssetRegistryBuilderAgent,
-    ShotTableBuilderAgent,
+    ColdAudienceReviewerAgent,
+    PlatformScriptPlannerAgent,
+    PlatformScriptReviewerAgent,
+    PlatformScriptSemanticReviewerAgent,
+    PlatformShotTableBuilderAgent,
+    PlatformShotFramePromptBuilderAgent,
+    ShotVisualReadinessReviewerAgent,
+    SourceEventLedgerAgent,
+    SourceEventLedgerReviewerAgent,
     VisualPromptBuilderAgent,
 )
 from config import PROJECT_DIR, PROJECT_ID, ROOT_DIR, VIDEO_MVP_JSON_SCHEMA_MAP
@@ -27,13 +35,24 @@ from tools.validate_project import validate_with_schema
 
 
 VIDEO_INPUT_FILES = [
+    "chapters/chapter_001/final.md",
     "chapters/chapter_001/adaptation_scene.json",
     "adaptation/asset_requirements.json",
+    "story_bible.json",
+    "characters/character_001.json",
 ]
 
 
 VIDEO_STAGE_NAMES = {
-    "shot_table": "ShotTableBuilderAgent",
+    "source_event_ledger": "SourceEventLedgerAgent",
+    "source_event_ledger_review": "SourceEventLedgerReviewerAgent",
+    "platform_script": "PlatformScriptPlannerAgent",
+    "platform_script_review": "PlatformScriptReviewerAgent",
+    "platform_script_semantic_review": "PlatformScriptSemanticReviewerAgent",
+    "cold_audience_review": "ColdAudienceReviewerAgent",
+    "shot_table": "PlatformShotTableBuilderAgent",
+    "shot_frame_prompts": "PlatformShotFramePromptBuilderAgent",
+    "shot_visual_readiness": "ShotVisualReadinessReviewerAgent",
     "asset_registry": "AssetRegistryBuilderAgent",
     "visual_prompts": "VisualPromptBuilderAgent",
 }
@@ -51,7 +70,172 @@ def generate_video_mvp(args: Namespace) -> int:
         _init_video_manifest(video_dir, run_id)
         manifest_created = True
 
-        shot_table_builder = ShotTableBuilderAgent(project_dir, video_dir, use_mock=True)
+        source_ledger = SourceEventLedgerAgent(
+            project_dir,
+            video_dir,
+            use_mock=bool(getattr(args, "mock", False)),
+        )
+        _run_stage(
+            project_dir,
+            video_dir,
+            run_id,
+            source_ledger.stage_id,
+            source_ledger.agent_name,
+            source_ledger.input_files,
+            source_ledger.output_files,
+            source_ledger.run,
+        )
+        ledger_reviewer = SourceEventLedgerReviewerAgent(
+            project_dir,
+            video_dir,
+            use_mock=bool(getattr(args, "mock", False)),
+        )
+        ledger_review = _run_stage(
+            project_dir,
+            video_dir,
+            run_id,
+            ledger_reviewer.stage_id,
+            ledger_reviewer.agent_name,
+            ledger_reviewer.input_files,
+            ledger_reviewer.output_files,
+            ledger_reviewer.run,
+        )
+        for _ in range(2):
+            if ledger_review.get("status") == "passed" or bool(getattr(args, "mock", False)):
+                break
+            source_ledger.revise(source_ledger.read_video_json("source_event_ledger.json"), ledger_review)
+            ledger_review = ledger_reviewer.run()
+        if ledger_review.get("status") != "passed":
+            raise RuntimeError(
+                "Source event ledger failed continuity review: "
+                + "; ".join(
+                    str(item.get("required_change"))
+                    for item in ledger_review.get("issues", [])
+                    if isinstance(item, dict) and item.get("required_change")
+                )
+            )
+
+        script_planner = PlatformScriptPlannerAgent(
+            project_dir,
+            video_dir,
+            use_mock=bool(getattr(args, "mock", False)),
+            platform=str(getattr(args, "video_platform", "douyin")),
+            target_duration_sec=float(getattr(args, "target_duration", 45)),
+        )
+        _run_stage(
+            project_dir,
+            video_dir,
+            run_id,
+            script_planner.stage_id,
+            script_planner.agent_name,
+            script_planner.input_files,
+            script_planner.output_files,
+            script_planner.run,
+        )
+
+        script_reviewer = PlatformScriptReviewerAgent(project_dir, video_dir, use_mock=True)
+        review = _run_stage(
+            project_dir,
+            video_dir,
+            run_id,
+            script_reviewer.stage_id,
+            script_reviewer.agent_name,
+            script_reviewer.input_files,
+            script_reviewer.output_files,
+            script_reviewer.run,
+        )
+        semantic_reviewer = PlatformScriptSemanticReviewerAgent(
+            project_dir,
+            video_dir,
+            use_mock=bool(getattr(args, "mock", False)),
+        )
+        semantic_review = _run_stage(
+            project_dir,
+            video_dir,
+            run_id,
+            semantic_reviewer.stage_id,
+            semantic_reviewer.agent_name,
+            semantic_reviewer.input_files,
+            semantic_reviewer.output_files,
+            semantic_reviewer.run,
+        )
+        cold_reviewer = ColdAudienceReviewerAgent(
+            project_dir,
+            video_dir,
+            use_mock=bool(getattr(args, "mock", False)),
+        )
+        cold_review = _run_stage(
+            project_dir,
+            video_dir,
+            run_id,
+            cold_reviewer.stage_id,
+            cold_reviewer.agent_name,
+            cold_reviewer.input_files,
+            cold_reviewer.output_files,
+            cold_reviewer.run,
+        )
+        max_revisions = max(1, min(6, int(getattr(args, "max_script_revisions", 4))))
+        for _ in range(max_revisions):
+            if (
+                review.get("status") == "passed"
+                and semantic_review.get("status") == "passed"
+                and cold_review.get("status") == "passed"
+            ):
+                break
+            if bool(getattr(args, "mock", False)):
+                break
+            combined_review = {
+                "deterministic_review": review,
+                "semantic_review": semantic_review,
+                "cold_audience_review": cold_review,
+            }
+            timing_failed = any(
+                isinstance(item, dict)
+                and item.get("name") == "spoken_duration_fit"
+                and item.get("status") == "failed"
+                for item in review.get("checks", [])
+            )
+            audio_bridge_failed = any(
+                isinstance(item, dict)
+                and item.get("name") == "audio_causal_bridges"
+                and item.get("status") == "failed"
+                for item in review.get("checks", [])
+            )
+            if audio_bridge_failed:
+                script_planner.revise_audio_bridges(
+                    script_planner.read_video_json("platform_script.json"), review
+                )
+            elif timing_failed:
+                script_planner.revise_spoken_timing(
+                    script_planner.read_video_json("platform_script.json"), review
+                )
+            else:
+                script_planner.revise(script_planner.read_video_json("platform_script.json"), combined_review)
+            review = script_reviewer.run()
+            if review.get("status") == "passed":
+                semantic_review = semantic_reviewer.run()
+                cold_review = cold_reviewer.run()
+        if (
+            review.get("status") != "passed"
+            or semantic_review.get("status") != "passed"
+            or cold_review.get("status") != "passed"
+        ):
+            revision_items = [*review.get("revision_brief", [])]
+            revision_items.extend(
+                str(item.get("required_change"))
+                for item in semantic_review.get("issues", [])
+                if isinstance(item, dict) and item.get("required_change")
+            )
+            revision_items.extend(
+                str(item.get("required_change"))
+                for item in cold_review.get("issues", [])
+                if isinstance(item, dict) and item.get("required_change")
+            )
+            raise RuntimeError(
+                "Platform script failed content review: " + "; ".join(revision_items)
+            )
+
+        shot_table_builder = PlatformShotTableBuilderAgent(project_dir, video_dir, use_mock=True)
         _run_stage(
             project_dir,
             video_dir,
@@ -61,6 +245,30 @@ def generate_video_mvp(args: Namespace) -> int:
             shot_table_builder.input_files,
             shot_table_builder.output_files,
             shot_table_builder.run,
+        )
+
+        shot_prompt_builder = PlatformShotFramePromptBuilderAgent(project_dir, video_dir, use_mock=True)
+        _run_stage(
+            project_dir,
+            video_dir,
+            run_id,
+            shot_prompt_builder.stage_id,
+            shot_prompt_builder.agent_name,
+            shot_prompt_builder.input_files,
+            shot_prompt_builder.output_files,
+            shot_prompt_builder.run,
+        )
+
+        visual_readiness_reviewer = ShotVisualReadinessReviewerAgent(project_dir, video_dir, use_mock=True)
+        _run_stage(
+            project_dir,
+            video_dir,
+            run_id,
+            visual_readiness_reviewer.stage_id,
+            visual_readiness_reviewer.agent_name,
+            visual_readiness_reviewer.input_files,
+            visual_readiness_reviewer.output_files,
+            visual_readiness_reviewer.run,
         )
 
         registry_builder = AssetRegistryBuilderAgent(project_dir, video_dir, use_mock=True)

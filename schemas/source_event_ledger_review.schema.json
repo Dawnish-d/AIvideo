@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["project_id", "chapter_id", "created_at", "status", "score", "issues"],
+  "properties": {
+    "project_id": {"type": "string"},
+    "chapter_id": {"type": "string"},
+    "created_at": {"type": "string"},
+    "status": {"type": "string", "enum": ["passed", "failed"]},
+    "score": {"type": "number", "minimum": 0, "maximum": 100},
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["issue_type", "severity", "source_evidence", "ledger_evidence", "problem", "required_change"],
+        "properties": {
+          "issue_type": {
+            "type": "string",
+            "enum": ["missing_event", "merged_event", "reversed_action", "wrong_owner", "wrong_speaker", "chronology", "unresolved_state", "unsupported_event"]
+          },
+          "severity": {"type": "string", "enum": ["high", "medium", "low"]},
+          "source_evidence": {"type": "string", "minLength": 2, "maxLength": 300},
+          "ledger_evidence": {"type": "string", "maxLength": 300},
+          "problem": {"type": "string", "minLength": 4},
+          "required_change": {"type": "string", "minLength": 4}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

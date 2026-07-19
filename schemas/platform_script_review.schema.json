@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["project_id", "chapter_id", "created_at", "status", "score", "metrics", "checks", "revision_brief"],
+  "properties": {
+    "project_id": {"type": "string"},
+    "chapter_id": {"type": "string"},
+    "created_at": {"type": "string"},
+    "status": {"type": "string", "enum": ["passed", "failed"]},
+    "score": {"type": "integer", "minimum": 0, "maximum": 100},
+    "metrics": {"type": "object"},
+    "checks": {"type": "array", "items": {"type": "object"}},
+    "revision_brief": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": true
+}

@@ -25,7 +25,9 @@ class ShotQualityReviewerAgent(VideoBaseAgent):
     ]
     output_files = ["video_mvp/shot_quality_report.json"]
 
-    def run(self, shot_id: str) -> dict[str, Any]:
+    def run(self, shot_id: str, *, profile: str = "structural") -> dict[str, Any]:
+        if profile not in {"structural", "release"}:
+            raise VideoAgentError("Review profile must be structural or release.")
         shot_table = self.read_video_json("shot_table.json")
         registry = self.read_video_json("asset_registry.json")
         shots = shot_table.get("shots")
@@ -34,8 +36,8 @@ class ShotQualityReviewerAgent(VideoBaseAgent):
             raise VideoAgentError("shot_table.json and asset_registry.json must contain arrays.")
         shot = next((item for item in shots if isinstance(item, dict) and item.get("shot_id") == shot_id), None)
         records = {str(item.get("asset_id")): item for item in assets if isinstance(item, dict) and item.get("asset_id")}
-        composition = self._read_optional("composition_plan.json")
-        render = self._read_optional("shot_render_manifest.json")
+        composition = self._read_scoped_optional(Path("composition_plans") / f"{shot_id}.json", "composition_plan.json")
+        render = self._read_scoped_optional(Path("rendered_shots") / f"{shot_id}_manifest.json", "shot_render_manifest.json")
         checks: list[dict[str, Any]] = []
         checks.append(self._check("shot_exists", shot is not None, "high", "Shot exists." if shot else f"Shot {shot_id} does not exist."))
 
@@ -50,7 +52,19 @@ class ShotQualityReviewerAgent(VideoBaseAgent):
         )
         layers = composition.get("layers") if composition_matches else None
         checks.append(self._composition_layer_check(layers))
-        checks.append(self._required_assets_check(shot, records))
+        if profile == "release" and composition_matches and composition.get("layout") == "full_frame":
+            checks.append(
+                self._check(
+                    "shot_required_assets_ready",
+                    bool(layers),
+                    "high",
+                    "Full-frame story artwork replaces separate registry layers for release rendering."
+                    if layers
+                    else "Full-frame story artwork is missing.",
+                )
+            )
+        else:
+            checks.append(self._required_assets_check(shot, records))
 
         preview = self.video_dir / "shot_previews" / f"{shot_id}_preview.png"
         checks.append(self._check("preview_exists", preview.is_file(), "high", "Preview image exists." if preview.is_file() else "Preview image is missing."))
@@ -86,6 +100,16 @@ class ShotQualityReviewerAgent(VideoBaseAgent):
                 "Subtitle/dialogue is present." if str(subtitle_text or "").strip() else "Subtitle/dialogue is empty.",
             )
         )
+        if profile == "release":
+            checks.extend(
+                self._release_checks(
+                    shot_id,
+                    composition if composition_matches else {},
+                    render if render_matches else {},
+                    layers,
+                    records,
+                )
+            )
         score = self._score(checks)
         has_warning = any(item["status"] == "warning" for item in checks)
         has_failed_render = render_matches and render_status == "failed"
@@ -93,14 +117,82 @@ class ShotQualityReviewerAgent(VideoBaseAgent):
         report = {
             "project_id": str(registry.get("project_id") or PROJECT_ID),
             "shot_id": shot_id,
+            "profile": profile,
             "status": status,
             "score": score,
             "checks": checks,
             "recommendations": self._recommendations(checks, render),
             "created_at": utc_now(),
         }
+        self.write_video_json(Path("shot_quality_reports") / f"{shot_id}.json", report)
         self.write_video_json("shot_quality_report.json", report)
         return report
+
+    def _release_checks(
+        self,
+        shot_id: str,
+        composition: dict[str, Any],
+        render: dict[str, Any],
+        layers: Any,
+        records: dict[str, dict[str, Any]],
+    ) -> list[dict[str, Any]]:
+        layout = str(composition.get("layout") or "")
+        layout_check = self._check(
+            "release_layout",
+            layout != "storyboard" and bool(layout),
+            "high",
+            "Composition uses a story-facing layout." if layout and layout != "storyboard" else "Storyboard cards are review artifacts, not release-ready story footage.",
+        )
+
+        mock_assets: list[str] = []
+        if isinstance(layers, list):
+            for layer in layers:
+                asset_id = str(layer.get("asset_id") or "") if isinstance(layer, dict) else ""
+                record = records.get(asset_id)
+                if record and str(record.get("generation_backend") or "").lower() == "mock":
+                    mock_assets.append(asset_id)
+        mock_check = self._check(
+            "release_visual_assets",
+            not mock_assets and bool(layers),
+            "high",
+            "No mock visual assets are used." if not mock_assets and layers else f"Mock visual assets are still present: {', '.join(mock_assets) or 'unknown'}.",
+        )
+
+        audio = render.get("audio") if isinstance(render, dict) else None
+        audio_included = isinstance(audio, dict) and audio.get("status") == "included"
+        audio_check = self._check(
+            "release_audio",
+            audio_included,
+            "medium",
+            "Narration audio is included in the rendered MP4." if audio_included else "Rendered MP4 has no narration audio.",
+        )
+        semantic_check = self._semantic_review_check(shot_id, composition)
+        return [layout_check, mock_check, audio_check, semantic_check]
+
+    def _semantic_review_check(self, shot_id: str, composition: dict[str, Any]) -> dict[str, Any]:
+        path = self.video_dir / "semantic_reviews" / f"{shot_id}.json"
+        review: dict[str, Any] = {}
+        if path.is_file():
+            data = self.read_video_json(Path("semantic_reviews") / f"{shot_id}.json")
+            if isinstance(data, dict):
+                review = data
+        source_path = ""
+        layers = composition.get("layers")
+        if isinstance(layers, list) and layers and isinstance(layers[0], dict):
+            source_path = str(layers[0].get("source_path") or "")
+        approved = (
+            review.get("status") == "approved"
+            and review.get("shot_id") == shot_id
+            and (not source_path or review.get("source_path") == source_path)
+        )
+        return self._check(
+            "release_semantic_review",
+            approved,
+            "high",
+            "Representative frames have an approved semantic visual review."
+            if approved
+            else "Release requires an approved semantic review matching the current shot artwork.",
+        )
 
     def _read_optional(self, filename: str) -> dict[str, Any]:
         path = self.video_path(filename)
@@ -108,6 +200,12 @@ class ShotQualityReviewerAgent(VideoBaseAgent):
             return {}
         data = self.read_video_json(filename)
         return data if isinstance(data, dict) else {}
+
+    def _read_scoped_optional(self, scoped: Path, legacy: str) -> dict[str, Any]:
+        if self.video_path(scoped).is_file():
+            data = self.read_video_json(scoped)
+            return data if isinstance(data, dict) else {}
+        return self._read_optional(legacy)
 
     def _composition_layer_check(self, layers: Any) -> dict[str, Any]:
         if not isinstance(layers, list) or not layers:
@@ -210,6 +308,14 @@ class ShotQualityReviewerAgent(VideoBaseAgent):
                 recommendations.append("Install FFmpeg or set FFMPEG_BINARY.")
             elif name in {"render_manifest_exists", "render_status", "rendered_video_exists"}:
                 recommendations.append("Render the preview with FFmpeg before final review.")
+            elif name == "release_layout":
+                recommendations.append("Use a story-facing composite or full-frame image instead of the storyboard review layout.")
+            elif name == "release_visual_assets":
+                recommendations.append("Replace mock placeholders with real generated or supplied story artwork.")
+            elif name == "release_audio":
+                recommendations.append("Generate narration and rerender the shot with an audio track.")
+            elif name == "release_semantic_review":
+                recommendations.append("Inspect representative frames and save an approved semantic review for the current artwork.")
             else:
                 recommendations.append(check["message"])
         return list(dict.fromkeys(recommendations))

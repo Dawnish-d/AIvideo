@@ -1,4 +1,4 @@
-"""Compose one 9:16 static shot as a storyboard card or layered composite."""
+"""Compose one 9:16 static shot as a storyboard, layered composite, or full frame."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from storage.file_store import ensure_dir, utc_now
 
 CANVAS_WIDTH = 1080
 CANVAS_HEIGHT = 1920
-LAYOUTS = {"storyboard", "composite"}
+LAYOUTS = {"storyboard", "composite", "full_frame"}
 
 
 class ShotStaticComposerAgent(VideoBaseAgent):
@@ -23,7 +23,7 @@ class ShotStaticComposerAgent(VideoBaseAgent):
 
     def run(self, shot_id: str, layout: str = "storyboard") -> dict[str, Any]:
         if layout not in LAYOUTS:
-            raise VideoAgentError(f"Unsupported layout: {layout}. Use storyboard or composite.")
+            raise VideoAgentError(f"Unsupported layout: {layout}. Use storyboard, composite, or full_frame.")
         image_tools = self._image_tools()
         shot = self._shot(shot_id)
         registry = self.read_video_json("asset_registry.json")
@@ -31,16 +31,26 @@ class ShotStaticComposerAgent(VideoBaseAgent):
         if not isinstance(assets, list):
             raise VideoAgentError("asset_registry.json must contain an assets array.")
 
-        selected, missing = self._select_assets(shot, assets)
-        if not any(selected.values()):
-            raise VideoAgentError(
-                f"No usable image assets are available for {shot_id}. Generate scene, character, or prop images first."
-            )
         subtitle = self._subtitle(shot, layout)
-        if layout == "storyboard":
-            image, layers = self._compose_storyboard(selected, missing, shot, subtitle, image_tools)
+        if layout == "full_frame":
+            source_frame_id = str(shot.get("source_frame_id") or shot_id)
+            frame = self.video_dir / "shot_frames" / f"{source_frame_id}.png"
+            if not frame.is_file():
+                raise VideoAgentError(
+                    f"Full-frame story image not found: {frame}. Add a PNG at video_mvp/shot_frames/{source_frame_id}.png first."
+                )
+            image, layers = self._compose_full_frame(frame, shot_id, shot, image_tools)
+            missing: list[dict[str, str]] = []
         else:
-            image, layers = self._compose_composite(selected, image_tools)
+            selected, missing = self._select_assets(shot, assets)
+            if not any(selected.values()):
+                raise VideoAgentError(
+                    f"No usable image assets are available for {shot_id}. Generate scene, character, or prop images first."
+                )
+            if layout == "storyboard":
+                image, layers = self._compose_storyboard(selected, missing, shot, subtitle, image_tools)
+            else:
+                image, layers = self._compose_composite(selected, image_tools)
         self._draw_subtitle(image, subtitle, image_tools)
         output = self.video_dir / "shot_previews" / f"{shot_id}_preview.png"
         ensure_dir(output.parent)
@@ -56,6 +66,7 @@ class ShotStaticComposerAgent(VideoBaseAgent):
             "output_path": self.project_relative(output),
             "created_at": utc_now(),
         }
+        self.write_video_json(Path("composition_plans") / f"{shot_id}.json", plan)
         self.write_video_json("composition_plan.json", plan)
         return plan
 
@@ -202,6 +213,72 @@ class ShotStaticComposerAgent(VideoBaseAgent):
             layers.append(self._layer("prop", prop, {"mode": "contain", "x": x, "y": y, "width": resized.width, "height": resized.height}))
         return canvas, layers
 
+    def _compose_full_frame(
+        self,
+        source: Path,
+        shot_id: str,
+        shot: dict[str, Any],
+        image_tools: tuple[Any, Any, Any],
+    ) -> tuple[Any, list[dict[str, Any]]]:
+        Image, _, _ = image_tools
+        crop = shot.get("frame_crop") if isinstance(shot.get("frame_crop"), dict) else {}
+        zoom = max(1.0, min(3.0, float(crop.get("zoom", 1.0))))
+        focus_x = max(0.0, min(1.0, float(crop.get("focus_x", 0.5))))
+        focus_y = max(0.0, min(1.0, float(crop.get("focus_y", 0.5))))
+        canvas = self._focused_cover(
+            self._open_image(source, Image),
+            (CANVAS_WIDTH, CANVAS_HEIGHT),
+            Image,
+            zoom=zoom,
+            focus_x=focus_x,
+            focus_y=focus_y,
+        )
+        return canvas, [
+            {
+                "type": "shot_frame",
+                "asset_id": f"{shot_id}_full_frame",
+                "source_path": self.project_relative(source),
+                "placement": {
+                    "mode": "cover",
+                    "x": 0,
+                    "y": 0,
+                    "width": CANVAS_WIDTH,
+                    "height": CANVAS_HEIGHT,
+                    "zoom": zoom,
+                    "focus_x": focus_x,
+                    "focus_y": focus_y,
+                },
+            }
+        ]
+
+    def _focused_cover(
+        self,
+        image: Any,
+        size: tuple[int, int],
+        image_module: Any,
+        *,
+        zoom: float,
+        focus_x: float,
+        focus_y: float,
+    ) -> Any:
+        target_width, target_height = size
+        target_ratio = target_width / target_height
+        source_ratio = image.width / image.height
+        if source_ratio >= target_ratio:
+            base_height = float(image.height)
+            base_width = base_height * target_ratio
+        else:
+            base_width = float(image.width)
+            base_height = base_width / target_ratio
+        crop_width = max(1.0, base_width / zoom)
+        crop_height = max(1.0, base_height / zoom)
+        center_x = focus_x * image.width
+        center_y = focus_y * image.height
+        left = min(max(0.0, center_x - crop_width / 2), image.width - crop_width)
+        top = min(max(0.0, center_y - crop_height / 2), image.height - crop_height)
+        cropped = image.crop((round(left), round(top), round(left + crop_width), round(top + crop_height)))
+        return cropped.resize(size, image_module.Resampling.LANCZOS)
+
     def _draw_asset_cards(
         self,
         canvas: Any,
@@ -293,10 +370,13 @@ class ShotStaticComposerAgent(VideoBaseAgent):
         canvas.alpha_composite(image, dest=xy)
 
     def _subtitle(self, shot: dict[str, Any], layout: str) -> dict[str, Any]:
-        text = str(shot.get("voiceover") or shot.get("action") or "").strip()
+        if "subtitle" in shot:
+            text = str(shot.get("subtitle") or "").strip()
+        else:
+            text = str(shot.get("voiceover") or shot.get("action") or "").strip()
         if layout == "storyboard":
             return {"text": text, "x": 60, "y": 1600, "width": 960, "height": 260}
-        return {"text": text, "x": 80, "y": 1640, "width": 920, "height": 180}
+        return {"text": text, "x": 60, "y": 1600, "width": 960, "height": 150}
 
     def _draw_subtitle(self, canvas: Any, subtitle: dict[str, Any], image_tools: tuple[Any, Any, Any]) -> None:
         text = subtitle["text"]
@@ -305,13 +385,43 @@ class ShotStaticComposerAgent(VideoBaseAgent):
         _, ImageDraw, ImageFont = image_tools
         draw = ImageDraw.Draw(canvas)
         x, y, width, height = (subtitle[key] for key in ("x", "y", "width", "height"))
-        if height <= 200:
-            draw.rounded_rectangle((x, y, x + width, y + height), radius=24, fill=(0, 0, 0, 168))
-        font = self._font(ImageFont, 38 if height > 200 else 40)
-        block = "\n".join(self._wrap_text(text, 25)[:4])
+        font = self._font(ImageFont, 38 if height > 200 else 44)
+        block = "\n".join(self._wrap_text(text, 25 if height > 200 else 16)[:4 if height > 200 else 2])
         box = draw.multiline_textbbox((0, 0), block, font=font, spacing=8, align="center")
         text_x = x + (width - (box[2] - box[0])) // 2
         text_y = y + (height - (box[3] - box[1])) // 2
+        if height <= 200:
+            text_width = box[2] - box[0]
+            text_height = box[3] - box[1]
+            pad_x, pad_y = 30, 16
+            pill = (
+                text_x - pad_x,
+                text_y - pad_y,
+                text_x + text_width + pad_x,
+                text_y + text_height + pad_y,
+            )
+            draw.rounded_rectangle(pill, radius=22, fill=(3, 7, 12, 112))
+            draw.multiline_text(
+                (text_x + 3, text_y + 4),
+                block,
+                fill=(0, 0, 0, 150),
+                font=font,
+                spacing=8,
+                align="center",
+                stroke_width=3,
+                stroke_fill=(0, 0, 0, 150),
+            )
+            draw.multiline_text(
+                (text_x, text_y),
+                block,
+                fill=(255, 255, 255, 255),
+                font=font,
+                spacing=8,
+                align="center",
+                stroke_width=3,
+                stroke_fill=(12, 18, 24, 235),
+            )
+            return
         draw.multiline_text((text_x, text_y), block, fill=(255, 255, 255, 255), font=font, spacing=8, align="center")
 
     def _font(self, image_font: Any, size: int) -> Any:
@@ -321,7 +431,16 @@ class ShotStaticComposerAgent(VideoBaseAgent):
         return image_font.load_default()
 
     def _wrap_text(self, text: str, max_chars: int) -> list[str]:
-        return [text[index : index + max_chars] for index in range(0, len(text), max_chars)] or [""]
+        leading_punctuation = set("，。！？；：、,.!?;:）】》」』…")
+        lines: list[str] = []
+        start = 0
+        while start < len(text):
+            end = min(len(text), start + max_chars)
+            while end < len(text) and text[end] in leading_punctuation:
+                end += 1
+            lines.append(text[start:end])
+            start = end
+        return lines or [""]
 
     def _dedupe(self, values: list[str]) -> list[str]:
         return list(dict.fromkeys(values))

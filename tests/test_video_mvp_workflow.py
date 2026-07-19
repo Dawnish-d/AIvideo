@@ -8,7 +8,16 @@ from config import ROOT_DIR
 
 
 VIDEO_JSON_FILES = [
+    "source_event_ledger.json",
+    "source_event_ledger_review.json",
+    "platform_script.json",
+    "platform_script_review.json",
+    "platform_script_semantic_review.json",
+    "cold_audience_review.json",
     "shot_table.json",
+    "shot_frame_prompts.json",
+    "shot_frame_registry.json",
+    "shot_visual_readiness_review.json",
     "asset_registry.json",
     "visual_prompts.json",
     "video_mvp_manifest.json",
@@ -70,7 +79,15 @@ def test_video_mvp_data_layer_mock_outputs_and_validate(tmp_path):
     manifest = load_json(video_dir / "video_mvp_manifest.json")
     assert manifest["status"] == "completed"
     assert [stage["stage"] for stage in manifest["stages"]] == [
+        "source_event_ledger",
+        "source_event_ledger_review",
+        "platform_script",
+        "platform_script_review",
+        "platform_script_semantic_review",
+        "cold_audience_review",
         "shot_table",
+        "shot_frame_prompts",
+        "shot_visual_readiness",
         "asset_registry",
         "visual_prompts",
     ]

@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["project_id", "chapter_id", "created_at", "target", "source_contract", "hook", "beats", "ending"],
+  "properties": {
+    "project_id": {"type": "string"},
+    "chapter_id": {"type": "string"},
+    "created_at": {"type": "string"},
+    "target": {
+      "type": "object",
+      "required": ["platform", "aspect_ratio", "target_duration_sec", "content_mode"],
+      "properties": {
+        "platform": {"type": "string", "enum": ["douyin", "bilibili", "generic"]},
+        "aspect_ratio": {"type": "string", "enum": ["9:16"]},
+        "target_duration_sec": {"type": "number", "minimum": 15, "maximum": 180},
+        "content_mode": {"type": "string"},
+        "audience": {"type": "string"}
+      },
+      "additionalProperties": true
+    },
+    "source_contract": {
+      "type": "object",
+      "required": ["premise", "required_facts", "selected_event_ids", "forbidden_claims"],
+      "properties": {
+        "premise": {"type": "string"},
+        "required_facts": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "selected_event_ids": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "string", "pattern": "^event_[0-9]{3,}$"}
+        },
+        "forbidden_claims": {"type": "array", "items": {"type": "string"}}
+      },
+      "additionalProperties": true
+    },
+    "hook": {
+      "type": "object",
+      "required": ["type", "text", "payoff_beat_id"],
+      "properties": {
+        "type": {"type": "string"},
+        "text": {"type": "string"},
+        "payoff_beat_id": {"type": "string"}
+      },
+      "additionalProperties": true
+    },
+    "beats": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 24,
+      "items": {
+        "type": "object",
+        "required": ["beat_id", "order", "source_scene_id", "source_event_ids", "causal_link", "visual_strategy", "requires_unique_frame", "narrative_role", "duration_sec", "visual_action", "on_screen_text", "audio", "camera", "continuity", "source_evidence"],
+        "properties": {
+          "beat_id": {"type": "string", "pattern": "^beat_[0-9]{3,}$"},
+          "order": {"type": "integer", "minimum": 1},
+          "source_scene_id": {"type": "string"},
+          "source_event_ids": {
+            "type": "array",
+            "minItems": 1,
+            "items": {"type": "string", "pattern": "^event_[0-9]{3,}$"}
+          },
+          "causal_link": {
+            "type": "object",
+            "required": ["depends_on_beat_id", "state_change"],
+            "properties": {
+              "depends_on_beat_id": {"type": "string"},
+              "state_change": {"type": "string", "minLength": 2}
+            },
+            "additionalProperties": false
+          },
+          "visual_strategy": {
+            "type": "string",
+            "enum": ["unique_action_frame", "unique_state_change_frame", "insert", "reaction", "reusable_establishing", "reusable_dialogue"]
+          },
+          "requires_unique_frame": {"type": "boolean"},
+          "narrative_role": {"type": "string", "enum": ["hook", "world_rule", "setup", "conflict", "decision", "action", "reversal", "relationship", "escalation", "reveal", "cliffhanger"]},
+          "duration_sec": {"type": "number", "minimum": 0.8, "maximum": 8},
+          "visual_action": {"type": "string", "minLength": 4},
+          "on_screen_text": {"type": "string"},
+          "audio": {
+            "type": "object",
+            "required": ["type", "speaker", "text", "delivery"],
+            "properties": {
+              "type": {"type": "string", "enum": ["dialogue", "narration", "internal", "system", "silence"]},
+              "speaker": {"type": "string"},
+              "text": {"type": "string"},
+              "delivery": {"type": "string"}
+            },
+            "additionalProperties": true
+          },
+          "camera": {
+            "type": "object",
+            "required": ["shot_size", "movement", "focus"],
+            "properties": {
+              "shot_size": {"type": "string"},
+              "movement": {"type": "string"},
+              "focus": {"type": "string"},
+              "focus_x": {"type": "number", "minimum": 0, "maximum": 1},
+              "focus_y": {"type": "number", "minimum": 0, "maximum": 1},
+              "zoom": {"type": "number", "minimum": 1, "maximum": 3}
+            },
+            "additionalProperties": true
+          },
+          "continuity": {
+            "type": "object",
+            "required": ["location", "characters", "props"],
+            "properties": {
+              "location": {"type": "string"},
+              "characters": {"type": "array", "items": {"type": "string"}},
+              "props": {"type": "array", "items": {"type": "string"}},
+              "emotion": {"type": "string"}
+            },
+            "additionalProperties": true
+          },
+          "source_evidence": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["source_file", "excerpt"],
+              "properties": {
+                "source_file": {"type": "string"},
+                "excerpt": {"type": "string", "minLength": 2, "maxLength": 160}
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "ending": {
+      "type": "object",
+      "required": ["type", "text", "open_question"],
+      "properties": {
+        "type": {"type": "string"},
+        "text": {"type": "string"},
+        "open_question": {"type": "string"}
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}
